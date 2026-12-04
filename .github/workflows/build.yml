@@ -1,0 +1,43 @@
+name: Build Smoothie Lab
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    strategy:
+      matrix:
+        os: [windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install libraries
+        run: pip install "opencv-python<5" ffpyplayer numpy pyinstaller
+
+      - name: Build the program
+        run: pyinstaller --onefile --collect-data cv2 --collect-all ffpyplayer smoothie_lab.py
+
+      - name: Copy the video next to the program
+        shell: bash
+        run: cp instruction.mp4 dist/
+
+      - name: Zip (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: Compress-Archive -Path dist\* -DestinationPath SmoothieLab-Windows.zip
+
+      - name: Zip (Mac)
+        if: runner.os == 'macOS'
+        shell: bash
+        run: cd dist && zip -r ../SmoothieLab-Mac.zip .
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SmoothieLab-${{ runner.os }}
+          path: SmoothieLab-*.zip
